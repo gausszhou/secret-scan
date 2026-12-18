@@ -1,0 +1,59 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-sk-api-key"
+description = "Generic sk- prefixed API key (OpenAI/DeepSeek/Moonshot/Anthropic-style)"
+regex = '''\b(sk-[A-Za-z0-9_-]{20,200})'''
+entropy = 3.2
+keywords = ["sk-"]
+
+[[rules]]
+id = "tencent-cloud-secret-id"
+description = "Tencent Cloud SecretId"
+regex = '''\b(AKID[A-Za-z0-9]{13,40})\b'''
+keywords = ["akid"]
+
+[[rules]]
+id = "huawei-cloud-ak"
+description = "Huawei Cloud Access Key"
+regex = '''(?i)(?:huawei|hwcloud|hw)[-_]?(?:cloud)?[-_ ]?(?:access[-_]?key|ak)(?:[-_]?id)?["']?\s*[:=]\s*["']?([A-Z0-9]{16,32})(?:["'\s;]|$)'''
+keywords = ["huawei", "hwcloud"]
+
+[[rules]]
+id = "tencent-cloud-secret-key"
+description = "Tencent Cloud SecretKey"
+regex = '''(?i)(?:tencent|qcloud)[-_]?(?:cloud)?[-_ ]?(?:secret[-_]?key|sk)["']?\s*[:=]\s*["']?([A-Za-z0-9]{32})(?:["'\s;]|$)'''
+keywords = ["tencent", "qcloud"]
+
+[[rules]]
+id = "volcengine-ak"
+description = "Volcengine Access Key"
+regex = '''\b(AKLT[A-Za-z0-9_-]{16,60})\b'''
+keywords = ["aklt"]
+
+[[rules]]
+id = "qiniu-ak"
+description = "Qiniu AccessKey/SecretKey"
+regex = '''(?i)qiniu[-_]?(?:access|secret)?[-_]?key["']?\s*[:=]\s*["']([A-Za-z0-9_-]{30,50})["']'''
+keywords = ["qiniu"]
+
+[[rules]]
+id = "cloud-aksk-assignment"
+description = "Contextual cloud AK/SK assignment"
+regex = '''(?i)\b(?:(?:access|secret)[-_]?(?:key|id)|secretaccesskey|accesskeyid|accesskeysecret|secretkey)[a-z0-9_]{0,20}["']?\s*[:=]\s*["']?([A-Za-z0-9+/=_.\-]{16,128})(?:["'\s;]|$)'''
+entropy = 3.2
+keywords = ["accesskey", "access_key", "secretkey", "secret_key", "secretid", "secret_id"]
+
+[[rules]]
+id = "base64-encoded-pem"
+description = "Base64-encoded PEM private key or certificate"
+regex = '''\b(LS0t[A-Za-z0-9+/=]{100,})'''
+keywords = ["ls0t"]
+
+[[rules]]
+id = "connection-string-credentials"
+description = "Credentials embedded in connection string URI"
+regex = '''(?i)\b(?:mysql|mariadb|postgres(?:ql)?|mongodb(?:\+srv)?|redis|amqp|rabbitmq|clickhouse|mssql|sqlserver)://[^:\s/@]{1,64}:([^@\s/]{3,128})@'''
+secretGroup = 1
+keywords = ["://"]
