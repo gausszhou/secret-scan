@@ -66,7 +66,7 @@ def refs(git_dir: str) -> list[str]:
 
 def repo_dirs(workdir: Path) -> list[tuple[str, str]]:
     out = []
-    for sub in ("repos", "repos-gitcode"):
+    for sub in ("repos", "repos-gitcode", "repos-local"):
         d = workdir / sub
         if not d.exists():
             continue

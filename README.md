@@ -4,6 +4,7 @@
 
 ## 能力
 
+- **本地仓库扫描**：`./scan.sh local <path>...` 一条命令完成镜像、全历史扫描、补充检查、统计与报告。
 - **全历史扫描**：镜像克隆所有分支、tag、PR refs，用 [gitleaks](https://github.com/gitleaks/gitleaks) 扫描每个提交的 diff。
 - **增强规则**：gitleaks 默认 222 条 + 自定义规则（腾讯云 `AKID`、华为云 AK、火山引擎 `AKLT`、七牛、通用 `sk-`、AK/SK 赋值、连接串密码、base64 内嵌 PEM）。
 - **三类补充检查**：历史敏感文件名、当前分支密钥前缀、配置文件中 gitleaks 熵阈值可能漏掉的短口令。
@@ -52,6 +53,22 @@ cd secret-scan
 
 回显中的路径均以 `work/` 为默认工作目录，可用 `--workdir` 指定。
 
+### 本地仓库
+
+```bash
+# 一条命令：镜像 -> gitleaks -> sensitive -> stats -> report
+./scan.sh local ~/code/my-app --workdir work
+./scan.sh local ~/code/a ~/code/b --workdir work --triage triage.json
+
+# 只镜像（之后可手动跑 gitleaks / sensitive / stats / report）
+./scan.sh local ~/code/my-app --workdir work --mirror-only
+```
+
+- 支持普通工作区仓库和 bare 仓库，会以 `git clone --mirror` 镜像到 `work/repos-local/<name>.git`；重复运行会刷新镜像。
+- 只扫描已提交的 refs（分支/tag）；未提交改动、stash、reflog 不在范围内，子模块内容需单独扫描。
+- 同名但路径不同的仓库会自动追加路径哈希后缀，避免互相覆盖。
+- 本地仓库在统计中标记为 `Local` 平台，不参与 GitHub 告警查询；报告「扫描覆盖」会新增 Local 卡片。
+
 ### GitCode
 
 ```bash
@@ -82,17 +99,19 @@ GitCode 的仓库名与路径可能不同，脚本使用 `full_name` 克隆、`p
 work/
 ├── repos/                    GitHub 镜像仓库（*.git）
 ├── repos-gitcode/            GitCode 镜像仓库
+├── repos-local/              本地镜像仓库（scan.sh local 生成）
 ├── repos.tsv                 仓库清单（name / fork / private / size）
 ├── reports/
 │   ├── gitleaks/<repo>.json  逐仓库原始命中
 │   ├── gitleaks-gitcode/
+│   ├── gitleaks-local/       本地仓库原始命中
 │   ├── sensitive_files.tsv   历史敏感文件名
 │   ├── head_grep.tsv         当前分支密钥前缀
 │   ├── low_entropy.tsv       低熵配置密码（已脱敏）
 │   ├── gh_alerts.jsonl       官方告警状态
 │   ├── repo_stats.json       逐仓库统计
 │   └── secret-scan-report.html
-└── clone.err / clone.fail
+└── clone.err / clone.fail / clone-local.err
 ```
 
 `work/` 已被 `.gitignore` 忽略。**报告 JSON 可能包含明文命中值**，不要提交或公开。
@@ -144,6 +163,7 @@ work/
 - 只扫描 Git 文本对象；gitleaks 默认跳过图片、PDF、Office、`vendor`、`node_modules`、lockfile。
 - fork 默认不扫描；如扫描，建议按 `fork-compare` 只审阅本人提交。
 - GitCode 没有官方 secret scanning 告警接口。
+- 本地仓库只镜像已提交的 refs；未提交改动、stash、reflog、LFS 内容、子模块不覆盖。
 - 仓库被删除的历史、Actions 日志、Release 附件、Wiki、Gist 不在覆盖范围内。
 
 ## 清理已泄露的凭据
@@ -166,6 +186,7 @@ secret-scan/
 ├── scripts/
 │   ├── common.sh
 │   ├── clone_github.sh
+│   ├── scan_local.sh
 │   ├── scan_gitcode.sh
 │   ├── scan_gitleaks.sh
 │   ├── sensitive_scan.py

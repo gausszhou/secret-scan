@@ -46,5 +46,5 @@ list_github_repos() {
 }
 
 ensure_workdir() {
-  mkdir -p "$1"/{repos,repos-gitcode,reports/gitleaks,reports/gitleaks-gitcode}
+  mkdir -p "$1"/{repos,repos-gitcode,repos-local,reports/gitleaks,reports/gitleaks-gitcode,reports/gitleaks-local}
 }

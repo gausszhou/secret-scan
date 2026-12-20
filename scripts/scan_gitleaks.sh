@@ -37,8 +37,9 @@ scan_dir() {
 
 scan_dir "$workdir/repos" "$workdir/reports/gitleaks"
 scan_dir "$workdir/repos-gitcode" "$workdir/reports/gitleaks-gitcode"
+scan_dir "$workdir/repos-local" "$workdir/reports/gitleaks-local"
 
-reports=$(find "$workdir/reports/gitleaks" "$workdir/reports/gitleaks-gitcode" -name '*.json' 2>/dev/null | wc -l)
+reports=$(find "$workdir/reports/gitleaks" "$workdir/reports/gitleaks-gitcode" "$workdir/reports/gitleaks-local" -name '*.json' 2>/dev/null | wc -l)
 fails=$(wc -l < "$fail" 2>/dev/null || echo 0)
 info "扫描完成: 报告 $reports 份, 失败 $fails"
 [ "$fails" -eq 0 ] || info "失败列表: $fail"

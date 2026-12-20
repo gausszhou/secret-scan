@@ -31,7 +31,7 @@ def main() -> int:
 
     hits = Counter()
     rules = defaultdict(Counter)
-    for sub in ("gitleaks", "gitleaks-gitcode"):
+    for sub, platform in (("gitleaks", "GitHub"), ("gitleaks-gitcode", "GitCode"), ("gitleaks-local", "Local")):
         for p in sorted((reports / sub).glob("*.json")):
             name = p.stem
             try:
@@ -39,8 +39,8 @@ def main() -> int:
             except Exception:
                 continue
             for f in data:
-                hits[name] += 1
-                rules[name][f.get("RuleID", "?")] += 1
+                hits[(platform, name)] += 1
+                rules[(platform, name)][f.get("RuleID", "?")] += 1
 
     alerts = {}
     alert_file = reports / "gh_alerts.jsonl"
@@ -53,7 +53,7 @@ def main() -> int:
                 "disabled" if d.get("http") == 404 else "error")
 
     rows = []
-    for platform, sub in (("GitHub", "repos"), ("GitCode", "repos-gitcode")):
+    for platform, sub in (("GitHub", "repos"), ("GitCode", "repos-gitcode"), ("Local", "repos-local")):
         d = workdir / sub
         if not d.exists():
             continue
@@ -63,9 +63,9 @@ def main() -> int:
                 "repo": f"{platform}/{name}",
                 "platform": platform,
                 "commits": git_commits(str(p)),
-                "hits": hits.get(name, 0),
-                "rules": dict(rules.get(name, {})),
-                "alerts": alerts.get(name, "-"),
+                "hits": hits.get((platform, name), 0),
+                "rules": dict(rules.get((platform, name), {})),
+                "alerts": alerts.get(name, "-") if platform == "GitHub" else "-",
             })
 
     rows.sort(key=lambda r: (-r["hits"], r["platform"], r["repo"].lower()))
@@ -74,7 +74,9 @@ def main() -> int:
 
     gh = [r for r in rows if r["platform"] == "GitHub"]
     gc = [r for r in rows if r["platform"] == "GitCode"]
-    print(f"仓库: GitHub {len(gh)} / GitCode {len(gc)}")
+    loc = [r for r in rows if r["platform"] == "Local"]
+    local_part = f" / Local {len(loc)}" if loc else ""
+    print(f"仓库: GitHub {len(gh)} / GitCode {len(gc)}{local_part}")
     print(f"提交: {sum(r['commits'] for r in rows)}")
     print(f"gitleaks 命中: {sum(r['hits'] for r in rows)}")
     print(f"告警状态: enabled {sum(1 for r in gh if r['alerts'] == 'enabled')} / "

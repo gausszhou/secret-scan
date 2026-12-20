@@ -44,7 +44,7 @@ def mask_secret(s: str) -> str:
 
 def load_raw_findings(workdir: Path):
     rows = []
-    for sub, source in (("gitleaks", "GitHub"), ("gitleaks-gitcode", "GitCode")):
+    for sub, source in (("gitleaks", "GitHub"), ("gitleaks-gitcode", "GitCode"), ("gitleaks-local", "Local")):
         for p in sorted((workdir / "reports" / sub).glob("*.json")):
             repo = p.stem
             try:
@@ -66,7 +66,7 @@ def load_raw_findings(workdir: Path):
                 })
     seen, out = set(), []
     for r in rows:
-        key = (r["repo"], r["rule"], r["file"], r["line"], r["commit"])
+        key = (r["source"], r["repo"], r["rule"], r["file"], r["line"], r["commit"])
         if key in seen:
             continue
         seen.add(key)
@@ -154,6 +154,7 @@ def render(triage, stats, raw, workdir: Path) -> str:
 
     gh = [r for r in stats if r["platform"] == "GitHub"]
     gc = [r for r in stats if r["platform"] == "GitCode"]
+    local = [r for r in stats if r["platform"] == "Local"]
     commits = sum(r["commits"] for r in stats)
     raw_total = len(raw)
     severity_counts = Counter(f.get("severity", "info") for f in findings)
@@ -175,7 +176,7 @@ def render(triage, stats, raw, workdir: Path) -> str:
 </div></header>""")
 
     parts.append(f"""<div class="kpis">
-<div class="kpi"><div class="label">已扫描仓库</div><div class="value">{len(stats)}</div><div class="hint">GitHub {len(gh)} · GitCode {len(gc)}</div></div>
+<div class="kpi"><div class="label">已扫描仓库</div><div class="value">{len(stats)}</div><div class="hint">{esc(' · '.join(x for x in [f'GitHub {len(gh)}', f'GitCode {len(gc)}', f'Local {len(local)}' if local else ''] if x))}</div></div>
 <div class="kpi"><div class="label">扫描提交</div><div class="value">{commits:,}</div><div class="hint">全分支 / tag / PR refs</div></div>
 <div class="kpi"><div class="label">原始命中</div><div class="value">{raw_total}</div><div class="hint">gitleaks 结果，需人工核实</div></div>
 <div class="kpi red"><div class="label">分级问题</div><div class="value">{len(findings)}</div><div class="hint">高 {severity_counts.get('high',0)} · 中 {severity_counts.get('medium',0)} · 低 {severity_counts.get('low',0)}</div></div>
@@ -237,6 +238,14 @@ def render(triage, stats, raw, workdir: Path) -> str:
     gh_enabled = sum(1 for r in gh if r["alerts"] == "enabled")
     gh_disabled = sum(1 for r in gh if r["alerts"] == "disabled")
     gh_unknown = len(gh) - gh_enabled - gh_disabled
+    local_cov = ''
+    if local:
+        local_cov = f'''<div class="cov"><h3>Local</h3>
+<div class="row"><span>已扫描仓库</span><b>{len(local)}</b></div>
+<div class="row"><span>扫描提交</span><b>{sum(r['commits'] for r in local):,}</b></div>
+<div class="row"><span>镜像目录</span><b><code>repos-local/</code></b></div>
+<div class="row"><span>官方告警能力</span><b>不适用</b></div>
+</div>'''
     parts.append(f'''<h2>扫描覆盖</h2><div class="coverage">
 <div class="cov"><h3>GitHub</h3>
 <div class="row"><span>已扫描仓库</span><b>{len(gh)}</b></div>
@@ -249,7 +258,7 @@ def render(triage, stats, raw, workdir: Path) -> str:
 <div class="row"><span>扫描提交</span><b>{sum(r['commits'] for r in gc):,}</b></div>
 <div class="row"><span>跳过的 fork</span><b>{esc(cov_meta.get('gitcode_forks_skipped','-'))}</b></div>
 <div class="row"><span>官方告警能力</span><b>不适用</b></div>
-</div></div>''')
+</div>{local_cov}</div>''')
 
     if completed:
         parts.append('<h2>已完成</h2><div class="card"><ul class="plain">' + "".join(f"<li>{inline(x)}</li>" for x in completed) + '</ul></div>')
